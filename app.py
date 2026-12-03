@@ -13,6 +13,8 @@ import plotly.graph_objects as go
 import streamlit as st
 
 DATA = Path(__file__).parent / "data"
+if not DATA.exists():          # files were uploaded next to app.py instead of in a data/ folder
+    DATA = Path(__file__).parent
 PERIOD_ORDER = ["pre-shock", "shock", "recovery", "new normal"]
 PERIOD_DATES = {"pre-shock": ("2019-07-01", "2020-02-29"), "shock": ("2020-03-01", "2020-12-31"),
                 "recovery": ("2021-01-01", "2022-12-31"), "new normal": ("2023-01-01", "2024-12-31")}
