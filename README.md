@@ -5,10 +5,12 @@ demand breaks? It compares tuned LightGBM, two pretrained foundation models (Chr
 zero-shot) and fixed 50/50 blends on 24-hour-ahead hourly forecasts for the 100 busiest NYC yellow-taxi zones,
 Jul 2019 to Dec 2024.
 
-**Tabs:** Shock planner (your two cost inputs turn over- and under-forecast trips into cost, with a break-even ratio),
+**Tabs:** Forecast a day (runs Chronos-Bolt live on the 512 hours before any day, shows it against the tuned GBM, the blend and actual trips, and recommends a forecast from the drift alarm), Shock planner (your two cost inputs turn over- and under-forecast trips into cost, with a break-even ratio),
 Forecast vs actual, Drift alarm (the Page-Hinkley detector from the project, adjustable), About and limits.
 
-Nothing is retrained in the app. Every number is replayed from forecasts the team already saved.
+Nothing is retrained in the app. The planner and charts replay forecasts the team already saved. Only the Forecast a day tab runs a model, and it falls back to the saved forecast if the model can't load.
+
+**Deploying with the live model:** torch is large, so the first build takes several minutes. In Streamlit Cloud's Advanced settings choose Python 3.12. If the build fails or runs out of memory, delete the last three lines of requirements.txt (the extra index, torch, chronos-forecasting); the app still works on saved forecasts.
 
 ## Run it
 

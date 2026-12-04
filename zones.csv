@@ -1,0 +1,101 @@
+PULocationID,Zone,Borough,zone_group
+4,Alphabet City,Manhattan,manhattan
+7,Astoria,Queens,other_boroughs
+10,Baisley Park,Queens,other_boroughs
+12,Battery Park,Manhattan,manhattan
+13,Battery Park City,Manhattan,manhattan
+17,Bedford,Brooklyn,other_boroughs
+24,Bloomingdale,Manhattan,manhattan
+25,Boerum Hill,Brooklyn,other_boroughs
+33,Brooklyn Heights,Brooklyn,other_boroughs
+37,Bushwick South,Brooklyn,other_boroughs
+40,Carroll Gardens,Brooklyn,other_boroughs
+41,Central Harlem,Manhattan,manhattan
+42,Central Harlem North,Manhattan,manhattan
+43,Central Park,Manhattan,manhattan
+45,Chinatown,Manhattan,manhattan
+48,Clinton East,Manhattan,manhattan
+49,Clinton Hill,Brooklyn,other_boroughs
+50,Clinton West,Manhattan,manhattan
+52,Cobble Hill,Brooklyn,other_boroughs
+61,Crown Heights North,Brooklyn,other_boroughs
+65,Downtown Brooklyn/MetroTech,Brooklyn,other_boroughs
+66,DUMBO/Vinegar Hill,Brooklyn,other_boroughs
+68,East Chelsea,Manhattan,manhattan
+70,East Elmhurst,Queens,other_boroughs
+74,East Harlem North,Manhattan,manhattan
+75,East Harlem South,Manhattan,manhattan
+76,East New York,Brooklyn,other_boroughs
+79,East Village,Manhattan,manhattan
+80,East Williamsburg,Brooklyn,other_boroughs
+82,Elmhurst,Queens,other_boroughs
+87,Financial District North,Manhattan,manhattan
+88,Financial District South,Manhattan,manhattan
+89,Flatbush/Ditmas Park,Brooklyn,other_boroughs
+90,Flatiron,Manhattan,manhattan
+93,Flushing Meadows-Corona Park,Queens,other_boroughs
+95,Forest Hills,Queens,other_boroughs
+97,Fort Greene,Brooklyn,other_boroughs
+100,Garment District,Manhattan,manhattan
+107,Gramercy,Manhattan,manhattan
+112,Greenpoint,Brooklyn,other_boroughs
+113,Greenwich Village North,Manhattan,manhattan
+114,Greenwich Village South,Manhattan,manhattan
+116,Hamilton Heights,Manhattan,manhattan
+125,Hudson Sq,Manhattan,manhattan
+129,Jackson Heights,Queens,other_boroughs
+130,Jamaica,Queens,other_boroughs
+132,JFK Airport,Queens,airport
+137,Kips Bay,Manhattan,manhattan
+138,LaGuardia Airport,Queens,airport
+140,Lenox Hill East,Manhattan,manhattan
+141,Lenox Hill West,Manhattan,manhattan
+142,Lincoln Square East,Manhattan,manhattan
+143,Lincoln Square West,Manhattan,manhattan
+144,Little Italy/NoLiTa,Manhattan,manhattan
+145,Long Island City/Hunters Point,Queens,other_boroughs
+146,Long Island City/Queens Plaza,Queens,other_boroughs
+148,Lower East Side,Manhattan,manhattan
+151,Manhattan Valley,Manhattan,manhattan
+152,Manhattanville,Manhattan,manhattan
+158,Meatpacking/West Village West,Manhattan,manhattan
+161,Midtown Center,Manhattan,manhattan
+162,Midtown East,Manhattan,manhattan
+163,Midtown North,Manhattan,manhattan
+164,Midtown South,Manhattan,manhattan
+166,Morningside Heights,Manhattan,manhattan
+168,Mott Haven/Port Morris,Bronx,other_boroughs
+170,Murray Hill,Manhattan,manhattan
+179,Old Astoria,Queens,other_boroughs
+181,Park Slope,Brooklyn,other_boroughs
+186,Penn Station/Madison Sq West,Manhattan,manhattan
+188,Prospect-Lefferts Gardens,Brooklyn,other_boroughs
+189,Prospect Heights,Brooklyn,other_boroughs
+193,Queensbridge/Ravenswood,Queens,other_boroughs
+209,Seaport,Manhattan,manhattan
+211,SoHo,Manhattan,manhattan
+216,South Ozone Park,Queens,other_boroughs
+223,Steinway,Queens,other_boroughs
+224,Stuy Town/Peter Cooper Village,Manhattan,manhattan
+225,Stuyvesant Heights,Brooklyn,other_boroughs
+226,Sunnyside,Queens,other_boroughs
+229,Sutton Place/Turtle Bay North,Manhattan,manhattan
+230,Times Sq/Theatre District,Manhattan,manhattan
+231,TriBeCa/Civic Center,Manhattan,manhattan
+232,Two Bridges/Seward Park,Manhattan,manhattan
+233,UN/Turtle Bay South,Manhattan,manhattan
+234,Union Sq,Manhattan,manhattan
+236,Upper East Side North,Manhattan,manhattan
+237,Upper East Side South,Manhattan,manhattan
+238,Upper West Side North,Manhattan,manhattan
+239,Upper West Side South,Manhattan,manhattan
+243,Washington Heights North,Manhattan,manhattan
+244,Washington Heights South,Manhattan,manhattan
+246,West Chelsea/Hudson Yards,Manhattan,manhattan
+249,West Village,Manhattan,manhattan
+255,Williamsburg (North Side),Brooklyn,other_boroughs
+256,Williamsburg (South Side),Brooklyn,other_boroughs
+260,Woodside,Queens,other_boroughs
+261,World Trade Center,Manhattan,manhattan
+262,Yorkville East,Manhattan,manhattan
+263,Yorkville West,Manhattan,manhattan

@@ -13,7 +13,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 DATA = Path(__file__).parent / "data"
-if not DATA.exists():          # files were uploaded next to app.py instead of in a data/ folder
+if not DATA.exists():          # data files uploaded next to app.py instead of in a data/ folder
     DATA = Path(__file__).parent
 PERIOD_ORDER = ["pre-shock", "shock", "recovery", "new normal"]
 PERIOD_DATES = {"pre-shock": ("2019-07-01", "2020-02-29"), "shock": ("2020-03-01", "2020-12-31"),
@@ -56,9 +56,9 @@ gp, daily, derr, wape = load()
 
 st.title("🚖 Demand shock planner")
 st.caption("What does a forecast cost when demand breaks? Replay of the NYC yellow-taxi shock project: 100 busiest zones, "
-           "24-hour-ahead hourly forecasts, Jul 2019 to Dec 2024. All numbers are replayed from saved forecasts; nothing is retrained here.")
+           "24-hour-ahead hourly forecasts, Jul 2019 to Dec 2024. Results are replayed from saved forecasts; the Forecast a day tab can also run the pretrained model live on any past day.")
 
-tab_plan, tab_fc, tab_drift, tab_about = st.tabs(["Shock planner", "Forecast vs actual", "Drift alarm", "About and limits"])
+tab_plan, tab_fc, tab_live, tab_drift, tab_about = st.tabs(["Shock planner", "Forecast vs actual", "Forecast a day", "Drift alarm", "About and limits"])
 
 # ------------------------------------------------------------------ planner
 with tab_plan:
@@ -156,6 +156,134 @@ with tab_fc:
                "everywhere else (WAPE is scored on zone-hours). Actual demand is the thick grey line. In the shock the tuned GBM runs above it "
                "(about +7% in Manhattan, +14% at airports, +30% in the outer boroughs): it keeps expecting trips that don't come. "
                "In the outer boroughs the pretrained models overshoot the other way and run about 20% low.")
+
+
+# ------------------------------------------------------------------ forecast a day (live Chronos)
+CTX, STEPS = 512, 48     # same protocol as the project: read 512 hours, forecast 48, keep hours 25-48
+
+
+@st.cache_data
+def load_hourly():
+    Yh = pd.read_parquet(DATA / "hourly_100zones.parquet")
+    G = pd.read_parquet(DATA / "hourly_gbm_tuned.parquet")
+    C = pd.read_parquet(DATA / "hourly_chronos_saved.parquet")
+    zones = pd.read_csv(DATA / "zones.csv")
+    zones["PULocationID"] = zones["PULocationID"].astype(str)
+    return Yh, G, C, zones
+
+
+@st.cache_resource(show_spinner="Downloading Chronos-Bolt small (first run only, about 200 MB)...")
+def load_chronos():
+    import torch
+    from chronos import BaseChronosPipeline
+    pipe = BaseChronosPipeline.from_pretrained("amazon/chronos-bolt-small", device_map="cpu", torch_dtype=torch.float32)
+
+    def predict(ctx):                              # ctx: (zones, CTX) -> (zones, STEPS, 3) for q10, q50, q90
+        q, _ = pipe.predict_quantiles(inputs=torch.tensor(ctx, dtype=torch.float32), prediction_length=STEPS,
+                                      quantile_levels=[0.1, 0.5, 0.9])
+        return q.float().numpy()
+    return predict
+
+
+def forecast_day(Yh, day, predict):
+    """Forecast every zone for `day` from midnight of the day before: 512 hours of context, keep steps 25-48."""
+    origin = day - pd.Timedelta(days=1)
+    i = Yh.index.get_loc(origin)
+    ctx = Yh.iloc[i - CTX:i].to_numpy("float32").T
+    q = predict(ctx)[:, 24:48, :]
+    hrs = pd.date_range(day, periods=24, freq="h")
+    return {k: pd.DataFrame(q[:, :, j].T, index=hrs, columns=Yh.columns) for j, k in enumerate(["q10", "q50", "q90"])}
+
+
+@st.cache_data(show_spinner="Running Chronos on all 100 zones...")
+def live_forecast(day_str):
+    Yh, *_ = load_hourly()
+    return forecast_day(Yh, pd.Timestamp(day_str), load_chronos())
+
+
+with tab_live:
+    st.markdown("Pick any day from Jul 2019 to Dec 2024. The app takes the **512 hours before midnight of the previous day** for "
+                "all 100 zones, runs the pretrained model on them, and keeps the next calendar day, exactly as in the project. "
+                "It then checks the drift alarm as of that morning and recommends which forecast to lean on.")
+    Yh, G, C, zones = load_hourly()
+    l1, l2, l3 = st.columns([1, 1.4, 1])
+    day = pd.Timestamp(l1.date_input("Day to forecast", value=pd.Timestamp("2020-03-23"),
+                                     min_value=pd.Timestamp("2019-07-02"), max_value=pd.Timestamp("2024-12-31")))
+    zone_opts = ["All 100 zones", "Airports", "Manhattan", "Outer boroughs"] + \
+        [f"{r.Zone} ({r.Borough})" for r in zones.sort_values("Zone").itertuples()]
+    where = l2.selectbox("Area", zone_opts)
+    use_live = l3.toggle("Run the model live", value=True,
+                         help="Off: use the forecast saved in the project. On: run Chronos-Bolt now (needs torch and chronos-forecasting).")
+
+    gmap = {"Airports": "airport", "Manhattan": "manhattan", "Outer boroughs": "other_boroughs"}
+    if where == "All 100 zones":
+        cols = list(Yh.columns)
+    elif where in gmap:
+        cols = list(zones.loc[zones.zone_group == gmap[where], "PULocationID"])
+    else:
+        name = where.rsplit(" (", 1)[0]
+        cols = list(zones.loc[zones.Zone == name, "PULocationID"])
+    cols = [c for c in cols if c in Yh.columns]
+
+    hrs = pd.date_range(day, periods=24, freq="h")
+    actual = Yh.loc[hrs, cols].sum(axis=1)
+    gbm = G.loc[hrs, cols].sum(axis=1)
+    source, band = "saved in the project", None
+    fm = C.loc[hrs, cols].sum(axis=1)
+    if use_live:
+        try:
+            q = live_forecast(str(day.date()))
+            fm = q["q50"].loc[hrs, cols].sum(axis=1)
+            source = "run live just now"
+            if len(cols) == 1:
+                band = (q["q10"].loc[hrs, cols[0]], q["q90"].loc[hrs, cols[0]])
+            saved_tot = C.loc[hrs, cols].sum(axis=1)
+            chk = float(np.abs(fm - saved_tot).sum() / max(saved_tot.sum(), 1))
+        except Exception as e:  # torch / chronos not installed, or the download failed
+            st.warning(f"Could not run Chronos live ({type(e).__name__}). Showing the forecast saved in the project instead.")
+            chk = None
+    blend = 0.5 * fm + 0.5 * gbm
+
+    # drift alarm as of the morning of `day` (only error from days already finished)
+    past = derr[derr.day < day - pd.Timedelta(days=1)]
+    al = past.day.iloc[page_hinkley(past.wape.clip(upper=0.5).to_numpy())] if len(past) else pd.Series(dtype="datetime64[ns]")
+    recent = [a for a in al if (day - a).days <= 60]
+    if recent:
+        rec, why = "Pretrained model (Chronos)", f"drift alarm fired on {recent[-1].date()}, {(day - recent[-1]).days} days ago"
+    else:
+        rec, why = "50/50 blend", "no drift alarm in the last 60 days"
+
+    def wape_day(f):
+        return float(np.abs(f - actual).sum() / actual.sum()) if actual.sum() > 0 else np.nan
+
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Recommended forecast", rec.replace("Pretrained model (Chronos)", "Chronos"), why, delta_color="off")
+    m2.metric("Chronos error (WAPE)", f"{wape_day(fm):.3f}")
+    m3.metric("Tuned GBM error (WAPE)", f"{wape_day(gbm):.3f}")
+    m4.metric("Blend error (WAPE)", f"{wape_day(blend):.3f}")
+
+    fig = go.Figure()
+    if band is not None:
+        fig.add_scatter(x=hrs, y=band[1], line=dict(width=0), showlegend=False, hoverinfo="skip")
+        fig.add_scatter(x=hrs, y=band[0], fill="tonexty", fillcolor="rgba(61,122,31,0.15)", line=dict(width=0),
+                        name="Chronos 80% range")
+    fig.add_scatter(x=hrs, y=actual, name="Actual trips", line=dict(color="#C9CDD2", width=6))
+    fig.add_scatter(x=hrs, y=gbm, name="Tuned GBM", line=dict(color=COLORS["GBM tuned"], width=1.5))
+    fig.add_scatter(x=hrs, y=fm, name=f"Chronos ({source})", line=dict(color=COLORS["Chronos-Bolt (pretrained)"], width=2))
+    fig.add_scatter(x=hrs, y=blend, name="50/50 blend", line=dict(color=COLORS["Blend: Chronos + tuned GBM"], width=1.5, dash="dot"))
+    fig.update_layout(height=420, margin=dict(l=0, r=0, t=10, b=0), yaxis_title="Trips per hour",
+                      legend=dict(orientation="h", y=1.12))
+    st.plotly_chart(fig, width="stretch")
+    note = ("One day's error is noisy: judge the models on the period averages in the planner, not on a single day. "
+            "Errors here are on hourly totals for the chosen area, so they are lower than zone-hour WAPE.")
+    if use_live and chk is not None:
+        note += (f" Live run vs the forecast saved in the project: {100 * chk:.1f}% apart"
+                 + (" (small gaps come from CPU vs GPU arithmetic)." if chk < 0.03 else
+                    ", more than arithmetic would explain, so check the model version before relying on the live numbers."))
+    st.caption(note)
+    st.info("**How this would run for real:** feed in last night's trip counts instead of history, run this every night at "
+            "midnight, and use the drift alarm to choose between the blend and the pretrained model. Public TLC data arrives "
+            "about two months late, so a live version needs an operator's own trip feed.")
 
 # ------------------------------------------------------------------ drift alarm
 with tab_drift:
